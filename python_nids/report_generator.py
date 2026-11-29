@@ -21,10 +21,25 @@ CSV_FIELDS = [
     "window_seconds",
     "unique_destination_ports",
     "observed_ports",
+    "flow_ids",
     "window_start",
     "window_end",
     "first_seen_at",
 ]
+
+def _safe_csv_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula injection in untrusted text cells."""
+    if not isinstance(value, str):
+        return value
+
+    stripped = value.lstrip()
+
+    if value.startswith(("\t", "\r", "\n")) or stripped.startswith(
+        ("=", "+", "-", "@")
+    ):
+        return "'" + value
+
+    return value
 
 
 def load_report_data(database_path: str | Path) -> dict[str, Any]:
@@ -145,7 +160,13 @@ def export_csv(
             record["flow_ids"] = ", ".join(
                 str(value) for value in incident["flow_ids"]
             )
-            writer.writerow(record)
+
+            safe_record = {
+                field: _safe_csv_cell(record.get(field, ""))
+                for field in CSV_FIELDS
+            }
+
+            writer.writerow(safe_record)
 
     return destination
 

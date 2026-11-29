@@ -1,4 +1,5 @@
-﻿"""Correlate Suricata TCP flow records into port-sweep indicators."""
+﻿
+"""Correlate Suricata TCP flow records into port-sweep indicators."""
 
 from __future__ import annotations
 
@@ -86,19 +87,41 @@ def _parse_flow_event(event: Mapping[str, Any]) -> FlowRecord | None:
         source_ip = str(ip_address(event["src_ip"]))
         destination_ip = str(ip_address(event["dest_ip"]))
     except (KeyError, ValueError) as exc:
-        raise ValueError("TCP flow record has an invalid source or destination IP") from exc
+        raise ValueError(
+            "TCP flow record has an invalid source or destination IP"
+        ) from exc
 
+    # Validate the destination port without silently truncating
+    # fractional values or accepting booleans.
     raw_port = event.get("dest_port")
+
     if isinstance(raw_port, bool):
         raise ValueError("TCP flow record has an invalid destination port")
 
-    try:
-        destination_port = int(raw_port)
-    except (TypeError, ValueError) as exc:
-        raise ValueError("TCP flow record has an invalid destination port") from exc
+    if isinstance(raw_port, int):
+        destination_port = raw_port
+
+    elif isinstance(raw_port, str):
+        port_text = raw_port.strip()
+
+        if (
+            not port_text
+            or not port_text.isascii()
+            or not port_text.isdecimal()
+        ):
+            raise ValueError(
+                "TCP flow record has an invalid destination port"
+            )
+
+        destination_port = int(port_text)
+
+    else:
+        raise ValueError("TCP flow record has an invalid destination port")
 
     if not 1 <= destination_port <= 65535:
-        raise ValueError(f"Destination port out of range: {destination_port}")
+        raise ValueError(
+            f"Destination port out of range: {destination_port}"
+        )
 
     flow = event.get("flow")
     if not isinstance(flow, Mapping):
@@ -157,6 +180,7 @@ def _correlate_pair(
                 cluster["flow_ids"] = candidate["flow_ids"]
                 cluster["best_start"] = candidate_start
                 cluster["best_end"] = candidate_end
+
         else:
             candidates.append({
                 "start": candidate_start,
@@ -203,8 +227,14 @@ def correlate_port_sweeps(
     Severity "high" is this lab's configured triage priority. It is not
     a verdict that the activity is malicious or that a host is compromised.
     """
+    if isinstance(threshold, bool) or not isinstance(threshold, int):
+        raise ValueError("threshold must be an integer")
+
     if threshold < 1:
         raise ValueError("threshold must be at least 1")
+
+    if isinstance(window_seconds, bool) or not isinstance(window_seconds, int):
+        raise ValueError("window_seconds must be an integer")
 
     if window_seconds < 1:
         raise ValueError("window_seconds must be at least 1")

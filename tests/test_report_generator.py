@@ -181,3 +181,45 @@ def test_html_export_handles_no_incidents(tmp_path):
 
     assert "No records available." in document
     assert "<title>NIDS Incident History</title>" in document
+
+
+def test_csv_export_neutralizes_spreadsheet_formulas(tmp_path):
+    database = tmp_path / "formula-injection.db"
+
+    incident = {
+        "detection_name": '=HYPERLINK("https://example.com","click")',
+        "severity": "high",
+        "source_ip": "  =1+1",
+        "destination_ip": "\t@SUM(1,1)",
+        "threshold": 10,
+        "window_seconds": 30,
+        "unique_destination_ports": 10,
+        "observed_ports": list(range(30000, 30010)),
+        "flow_ids": [str(index) for index in range(10)],
+        "window_start": "2026-11-29T21:00:00+05:30",
+        "window_end": "2026-11-29T21:00:10+05:30",
+    }
+
+    persist_analysis(
+        database,
+        "formula-injection-test.jsonl",
+        [],
+        [incident],
+    )
+
+    output = export_csv(
+        database,
+        tmp_path / "formula-injection.csv",
+    )
+
+    with output.open("r", encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+
+    assert len(rows) == 1
+
+    assert rows[0]["detection_name"].startswith("'=")
+    assert rows[0]["source_ip"] == "'  =1+1"
+    assert rows[0]["destination_ip"] == "'\t@SUM(1,1)"
+
+    assert rows[0]["flow_ids"]
+    assert len(rows[0]["flow_ids"].split(", ")) == 10
