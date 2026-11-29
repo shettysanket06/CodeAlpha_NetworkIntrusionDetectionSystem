@@ -1,0 +1,2 @@
+# Local NIDS rules will be added in Phase 3.
+# Keep this file restricted to passive alert rules; do not add drop/reject actions.

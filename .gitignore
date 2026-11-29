@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+
+# Runtime data and local state
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.pid
+
+# Generated output (keep directory structure with .gitkeep)
+reports/html/*
+!reports/html/.gitkeep
+reports/csv/*
+!reports/csv/.gitkeep
+
+# PCAPs can be large and may contain sensitive traffic; add deliberately after review
+*.pcap
+*.pcapng
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

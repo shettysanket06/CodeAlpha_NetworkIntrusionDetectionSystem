@@ -1,0 +1,3 @@
+# Phase 2 configuration notes. The active Suricata YAML will be generated from
+# the installed package's shipped configuration after version/interface checks.
+# Planned EVE event types: alert, flow, http (when decoded), stats.
