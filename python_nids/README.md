@@ -83,7 +83,7 @@ Run the complete automated test suite:
 python -m pytest -v
 ```
 
-The latest recorded result is 56 passing tests.
+The latest GitHub Actions run passed 57 tests on Python 3.11 and completed the compile check. The workflow is defined in `.github/workflows/tests.yml`.
 
 ## Security Boundaries
 
