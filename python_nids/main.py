@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
-from dataclasses import asdict
+import sqlite3
 from pathlib import Path
 from typing import Sequence
 
 from python_nids.correlator import correlate_port_sweeps
+from python_nids.database import persist_analysis
 from python_nids.eve_reader import read_eve_jsonl
 
 
@@ -57,6 +58,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
+        "--database",
+        type=Path,
+        help="Optional SQLite database path for persistent storage.",
+    )
+
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Print the complete result as JSON.",
@@ -71,8 +78,18 @@ def build_result_payload(
     incidents,
     threshold: int,
     window_seconds: int,
+    persistence=None,
+    database_path: Path | None = None,
 ) -> dict:
     """Build a structured, JSON-serialisable CLI result."""
+    persistence_payload = None
+
+    if persistence is not None:
+        persistence_payload = {
+            "database_file": str(database_path),
+            **persistence.to_dict(),
+        }
+
     return {
         "input_file": str(input_path),
         "configuration": {
@@ -92,8 +109,14 @@ def build_result_payload(
         "incidents": [
             incident.to_dict() for incident in incidents
         ],
+        "persistence": persistence_payload,
         "issues": [
-            asdict(issue) for issue in read_result.issues
+            {
+                "line_number": issue.line_number,
+                "kind": issue.kind,
+                "message": issue.message,
+            }
+            for issue in read_result.issues
         ],
     }
 
@@ -138,6 +161,18 @@ def print_human_result(payload: dict) -> None:
         print(f"Window end: {incident['window_end']}")
         print(f"Flow IDs: {len(incident['flow_ids'])}")
 
+    persistence = payload["persistence"]
+
+    if persistence is not None:
+        print("\n--- SQLite Persistence ---")
+        print(f"Database: {persistence['database_file']}")
+        print(f"Analysis run ID: {persistence['run_id']}")
+        print(f"Events processed: {persistence['total_events']}")
+        print(f"New events stored: {persistence['new_events']}")
+        print(f"Duplicate events: {persistence['duplicate_events']}")
+        print(f"Incidents detected: {persistence['incidents_detected']}")
+        print(f"New incidents stored: {persistence['new_incidents']}")
+
     if payload["issues"]:
         print("\n--- Ingestion Warnings ---")
 
@@ -153,7 +188,7 @@ def print_human_result(payload: dict) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run EVE ingestion and TCP port-sweep correlation."""
+    """Run EVE ingestion, correlation, and optional persistence."""
     parser = build_parser()
     args = parser.parse_args(argv)
 
@@ -166,7 +201,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             window_seconds=args.window,
         )
 
-    except (OSError, ValueError) as exc:
+        persistence = None
+
+        if args.database is not None:
+            persistence = persist_analysis(
+                database_path=args.database,
+                source_file=args.input,
+                events=read_result.events,
+                incidents=incidents,
+            )
+
+    except (OSError, ValueError, TypeError, sqlite3.Error) as exc:
         parser.exit(2, f"{parser.prog}: error: {exc}\n")
 
     payload = build_result_payload(
@@ -175,6 +220,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         incidents=incidents,
         threshold=args.threshold,
         window_seconds=args.window,
+        persistence=persistence,
+        database_path=args.database,
     )
 
     if args.json:

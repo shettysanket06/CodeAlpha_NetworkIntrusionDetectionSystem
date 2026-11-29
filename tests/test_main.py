@@ -110,3 +110,65 @@ def test_cli_rejects_zero_threshold(capsys):
 
     assert exc_info.value.code == 2
     assert "greater than zero" in capsys.readouterr().err
+
+def test_cli_persists_events_and_incidents_when_database_is_supplied(
+    capsys, tmp_path
+):
+    source = FIXTURE_DIR / "nids-positive-control.jsonl"
+    database = tmp_path / "nested" / "nids.db"
+
+    result = main([
+        "--input", str(source),
+        "--database", str(database),
+        "--json",
+    ])
+
+    output = json.loads(capsys.readouterr().out)
+    persistence = output["persistence"]
+
+    assert result == 0
+    assert database.exists()
+    assert persistence["total_events"] == 15
+    assert persistence["new_events"] == 15
+    assert persistence["duplicate_events"] == 0
+    assert persistence["incidents_detected"] == 1
+    assert persistence["new_incidents"] == 1
+
+
+def test_cli_reprocessing_does_not_duplicate_database_records(
+    capsys, tmp_path
+):
+    source = FIXTURE_DIR / "nids-positive-control.jsonl"
+    database = tmp_path / "nids.db"
+
+    arguments = [
+        "--input", str(source),
+        "--database", str(database),
+        "--json",
+    ]
+
+    main(arguments)
+    capsys.readouterr()
+
+    result = main(arguments)
+    output = json.loads(capsys.readouterr().out)
+    persistence = output["persistence"]
+
+    assert result == 0
+    assert persistence["total_events"] == 15
+    assert persistence["new_events"] == 0
+    assert persistence["duplicate_events"] == 15
+    assert persistence["incidents_detected"] == 1
+    assert persistence["new_incidents"] == 0
+
+
+def test_cli_without_database_option_does_not_persist(capsys):
+    source = FIXTURE_DIR / "nids-positive-control.jsonl"
+
+    result = main(["--input", str(source), "--json"])
+
+    output = json.loads(capsys.readouterr().out)
+
+    assert result == 0
+    assert output["incident_count"] == 1
+    assert output["persistence"] is None
