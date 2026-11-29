@@ -1,0 +1,3 @@
+# v2.0 local rule placeholders.
+# Add and validate alert-only ICMP threshold and HTTP test-marker rules in P3.
+# TCP port-sweep incidents are correlated from EVE flow events by Python.

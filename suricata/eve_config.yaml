@@ -1,0 +1,4 @@
+# Planned EVE output shape only. Apply to the installed /etc/suricata/suricata.yaml
+# after backing it up and validating the installed Suricata version.
+# Enable: alert, flow, http, stats. Keep payload dumping disabled.
+# Do not assume this fragment is a complete standalone Suricata configuration.
