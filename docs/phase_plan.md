@@ -1,82 +1,210 @@
-# Project plan — NIDS v2.0
 
-## Why the scope changed
+# Project Plan and Completion Status — NIDS v2.0
 
-The original plan required Kali and Windows guest VMs, two Internal Networks, a routed Ubuntu sensor, and static routes. The actual host inventory did not show usable Kali/Windows guest installations; several Windows VDI files reported zero bytes. Repairing or rebuilding those guests would add unnecessary installation and networking work. The current Ubuntu.20 VM is already usable (Ubuntu 24.04.4 LTS, 4 GB RAM, 2 vCPU), SSH works, and the Windows host can generate controlled traffic.
+## 1. Architecture Decision
 
-The v2 design therefore uses one Ubuntu guest with the existing NAT adapter plus one new Host-only adapter. Windows host is the traffic generator. This keeps the core technical work—Suricata signatures/EVE, flow correlation, Python incident pipeline, SQLite, tests and reports—without the router/multi-VM overhead.
+The original project design required Kali and Windows guest VMs, two Internal Networks, a routed Ubuntu sensor and static routes.
 
-## P0 — Scope reset and repository alignment (1.5 h)
-- Replace v1 three-VM description with v2 single-sensor Host-only design.
-- Document verified environment and unverified items.
-- Update README, architecture, tests, security notes, and task estimates.
-- Commit the scope change as a separate change; preserve initial P0 history.
+The available guest inventory did not provide usable Kali and Windows guest installations. The existing Ubuntu.20 VM was operational, had 4 GB RAM and 2 vCPU, and already supported SSH administration.
 
-## P1 — Single-VM Host-only lab (2.5 h)
-- Inspect existing Host-only networks and Windows virtual adapters.
-- Create one Host-only network only if none exists.
-- Preserve Ubuntu Adapter 1 NAT and current SSH port forwarding.
-- Attach Adapter 2 as Host-only, boot Ubuntu, identify actual interface/IP.
-- Verify Windows host can reach the Ubuntu Host-only IP; verify SSH over existing NAT forwarding still works.
-- Confirm `net.ipv4.ip_forward=0`; do not add routes or firewall forwarding.
-- Capture VirtualBox adapter view, host/guest IPs, and successful reachability evidence.
+The project was therefore redesigned around:
 
-## P2 — Suricata installation and EVE output (4 h)
-- Check package candidates and install the latest stable supported Suricata package using the official OISF Ubuntu instructions.
-- Record exact package/build version and service state.
-- Configure `HOME_NET` to the observed Host-only subnet.
-- Configure passive capture on the Host-only guest interface only.
-- Enable EVE `alert`, `flow`, `http`, and `stats` outputs as available.
-- Validate EVE output using benign traffic before writing custom rules.
+- One Ubuntu sensor/target VM.
+- Existing NAT connectivity for administration and updates.
+- One VirtualBox Host-only interface for controlled test traffic.
+- Windows host as the traffic generator.
+- Suricata, Python, SQLite and HTML/CSV reporting.
 
-## P3 — Three detections and reproducible traffic (5 h)
-- D1: collect Suricata flow events for a bounded Windows-to-Ubuntu TCP port sweep; implement unique-destination-port correlation threshold in Python rather than relying on a simplistic single signature.
-- D2: add a Suricata ICMP echo threshold rule and test high-rate vs low-rate ping.
-- D3: bind a temporary HTTP server to the Ubuntu Host-only IP and match a harmless URI marker with a Suricata HTTP rule.
-- Document exact test source/target, command, expected EVE fields, threshold, and limitations.
-- Do not add SSH burst to the baseline.
+The scope change is documented separately in `scope_v2.md`.
 
-## P4 — Python event engine (8 h)
-- Implement EVE JSONL reader and malformed/partial-line handling.
-- Normalise fields and timestamps; preserve raw event references.
-- Deduplicate duplicate alert records.
-- Implement a time-window correlator for unique destination ports per source/target pair.
-- Map the three lab detections to severity and plain-language rationale.
-- Persist raw event metadata and incidents in SQLite.
-- Add automated tests for parsing, malformed input, deduplication, thresholds, positive/negative correlation, and database persistence.
+## 2. Implementation Status
 
-## P5 — CLI and analyst reports (4 h)
-- Build a simple CLI for recent events/incidents and summary counts.
-- Generate HTML incident report and CSV export.
-- Escape event-derived text in HTML; do not include credentials or packet payloads.
-- Include detection name, source, destination, time, severity, evidence fields, and analyst note.
+| Phase | Workstream | Status | Verified outcome |
+|---|---|---|---|
+| P0 | Scope reset and repository alignment | Complete | Single-sensor architecture adopted |
+| P1 | Host-only network | Complete | Host/guest connectivity, SSH continuity and disabled IP forwarding verified |
+| P2 | Suricata installation and EVE | Complete | Suricata 8.0.8 installed; passive capture on `enp0s8`; EVE output configured |
+| P3 | Detection scenarios | Complete | TCP port-sweep, ICMP burst and suspicious HTTP URI controls tested |
+| P4 | Python event engine | Complete | EVE reader, validation, correlation, deduplication and SQLite persistence implemented |
+| P5 | CLI and reports | Complete | Human-readable/JSON CLI, HTML and CSV exports implemented |
+| P6 | QA and validation | Complete | Positive/negative controls, actual Suricata telemetry replay and 56 automated tests |
+| P7 | Documentation and publication | In progress | Core documentation updated; final repository audit and documentation publication remain |
 
-## P6 — QA and tuning (4 h)
-- Run all positive and negative tests from a clean log/database state.
-- Tune thresholds to avoid triggering on one or two ordinary connections/pings.
-- Inspect false positives and event loss; record limitations.
-- Verify no traffic tests escaped the Host-only segment.
+## 3. Phase Completion Details
 
-## P7 — Documentation, evidence, publication (3 h)
-- Complete setup, usage, architecture, testing, and security documentation.
-- Capture topology, service, EVE, each detection, unit tests, CLI, and reports.
-- Check repository for secrets, local databases, large logs, and personal network details.
-- Push the revised scope and implementation to GitHub; verify public README and clean commit history.
+### P0 — Scope Reset and Repository Alignment
 
-## Estimate
+**Status: Complete**
 
-| Work | Focused estimate |
+- Replaced the original multi-VM routed design.
+- Adopted the single-sensor Host-only laboratory.
+- Documented the revised scope and architecture.
+- Retained the original scope-change history.
+
+### P1 — Host-only Laboratory
+
+**Status: Complete**
+
+- Preserved Ubuntu Adapter 1 NAT.
+- Configured Adapter 2 as Host-only.
+- Confirmed Ubuntu Host-only interface `enp0s8`.
+- Confirmed Ubuntu Host-only address `192.168.56.10/24`.
+- Confirmed Windows Host-only address `192.168.56.1/24`.
+- Verified host-to-guest and guest-to-host connectivity.
+- Verified the existing SSH forwarding path.
+- Confirmed `net.ipv4.ip_forward=0`.
+
+### P2 — Suricata and EVE
+
+**Status: Complete**
+
+- Installed Suricata 8.0.8.
+- Configured passive capture on `enp0s8`.
+- Configured EVE JSON output for `alert`, `flow`, `http` and `stats`.
+- Added the local signature file.
+- Validated the Suricata configuration.
+- Confirmed that packet capture activity was observed on the Host-only interface.
+
+### P3 — Detection Scenarios
+
+**Status: Complete**
+
+Implemented and tested:
+
+1. TCP port-sweep correlation using Suricata flow telemetry and Python.
+2. ICMP echo-request burst using a custom Suricata threshold rule.
+3. Suspicious HTTP URI matching using a custom Suricata HTTP rule.
+
+Positive and negative controls were recorded for all three scenarios.
+
+### P4 — Python Event Engine
+
+**Status: Complete**
+
+Implemented:
+
+- EVE JSONL reader.
+- Malformed and incomplete record accounting.
+- TCP flow validation.
+- Time-window port-sweep correlation.
+- Flow-ID deduplication.
+- SQLite event and incident persistence.
+- Analysis-run history.
+
+### P5 — CLI and Reporting
+
+**Status: Complete**
+
+Implemented:
+
+- Human-readable CLI output.
+- JSON output.
+- SQLite persistence through the CLI.
+- CSV incident export.
+- HTML incident-history report.
+- HTML escaping and CSV formula-injection protection.
+
+### P6 — QA and Validation
+
+**Status: Complete**
+
+Latest recorded automated test result:
+
+**56 tests passed.**
+
+Additional validation:
+
+- Positive and negative port-sweep fixtures.
+- Exact threshold and time-window boundary tests.
+- Separate scan correlation.
+- Invalid destination-port validation.
+- Invalid threshold/window type validation.
+- HTML escaping regression tests.
+- CSV formula-injection regression test.
+- Actual Suricata EVE telemetry replay.
+
+Actual telemetry replay results:
+
+| Measurement | Result |
 |---|---:|
-| Core project | 32 h |
-| Contingency reserve | 4 h |
-| **Total** | **36 h** |
+| Flow records ingested | 28 |
+| Unique flow IDs | 28 |
+| Malformed records | 0 |
+| Correlated incidents | 1 |
+| Unique ports in incident | 15 |
+| Observed incident duration | 10.535 seconds |
 
-At 5 focused hours/day this is approximately 7–8 working days. The estimate is not an OJT time record. Enter actual time in `DAILY_LOG.md` only after the work is completed.
+Evidence:
 
-## Stop/go gates
+`evidence/test-data/nids-live-validation.jsonl`
 
-- **Before P1 changes:** inspect `VBoxManage list hostonlynets` and `VBoxManage list hostonlyifs`; do not alter any adapter until the current state is known.
-- **P1 exit gate:** Host-only host↔guest connectivity works, SSH via the existing NAT forward still works, no bridging is used, and IPv4 forwarding remains disabled.
-- **P2 exit gate:** Suricata sees Host-only traffic and EVE JSON is being written.
-- **P3 exit gate:** all three scenarios produce expected signals before building the full Python pipeline.
-- **P4–P6 exit gate:** unit tests and positive/negative tests pass; no unsupported claims are made.
+### P7 — Documentation and Publication
+
+**Status: In progress**
+
+Completed documentation work:
+
+- Updated `README.md`.
+- Updated `docs/architecture.md`.
+- Updated `docs/environment_baseline.md`.
+- Updated `docs/testing_methodology.md`.
+
+Remaining work:
+
+- Complete the phase-plan and security-review audit.
+- Update technical references.
+- Add a truthful completion note to the daily log.
+- Inspect repository assets and generated reports.
+- Review `.gitignore` and repository contents for accidental sensitive files.
+- Validate README links and reproduction instructions.
+- Commit and push the final documentation changes.
+
+## 4. Original Effort Estimate
+
+The original planning estimate was:
+
+| Phase | Planned effort |
+|---|---:|
+| P0 | 1.5 hours |
+| P1 | 2.5 hours |
+| P2 | 4 hours |
+| P3 | 5 hours |
+| P4 | 8 hours |
+| P5 | 4 hours |
+| P6 | 4 hours |
+| P7 | 3 hours |
+| **Core estimate** | **32 hours** |
+| Contingency | 4 hours |
+| **Total planned estimate** | **36 hours** |
+
+These figures are estimates only. Actual focused hours were not comprehensively recorded and must not be inferred from the estimate.
+
+## 5. Scope and Safety Boundaries
+
+- One Ubuntu guest acts as sensor and monitored endpoint.
+- Windows host is the only traffic generator.
+- The test target is `192.168.56.10`.
+- NAT is retained for administration and package downloads.
+- No bridged networking.
+- No additional attacker/target VMs or router.
+- No IP forwarding.
+- Passive IDS only.
+- No automatic blocking or firewall modifications.
+- No claims of enterprise-wide or continuous monitoring.
+
+## 6. Definition of Done
+
+The core implementation is complete when:
+
+- Host-only connectivity and isolation are verified.
+- Suricata captures the intended interface.
+- EVE JSON records are generated.
+- All three detection scenarios pass positive/negative controls.
+- The Python application processes EVE JSONL correctly.
+- SQLite persistence and deduplication work.
+- CLI and HTML/CSV reporting work.
+- Automated tests pass.
+- Actual Suricata telemetry is successfully analyzed.
+- Documentation and evidence accurately describe the implemented system.
+
+The core implementation acceptance criteria have been met. Phase P7 remains open until the final documentation and repository audit is committed and pushed.

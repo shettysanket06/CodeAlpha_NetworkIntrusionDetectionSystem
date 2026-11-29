@@ -18,3 +18,5 @@ reports/generated/
 Thumbs.db
 .vscode/
 .idea/
+# Test cache
+.pytest_cache/

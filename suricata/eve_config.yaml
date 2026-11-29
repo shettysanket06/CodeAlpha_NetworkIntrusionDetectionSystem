@@ -1,4 +1,23 @@
-# Planned EVE output shape only. Apply to the installed /etc/suricata/suricata.yaml
-# after backing it up and validating the installed Suricata version.
-# Enable: alert, flow, http, stats. Keep payload dumping disabled.
-# Do not assume this fragment is a complete standalone Suricata configuration.
+
+# CodeAlpha NIDS v2.0 — EVE Configuration Reference
+#
+# DOCUMENTATION ONLY:
+# This file is not a complete standalone Suricata configuration
+# and must not be used as a replacement for suricata.yaml.
+#
+# Authoritative deployed configuration:
+# /etc/suricata/suricata.yaml
+#
+# Configured EVE event categories:
+#   - alert
+#   - flow
+#   - http
+#   - stats
+#
+# EVE output:
+# /var/log/suricata/eve.json
+#
+# Capture interface:
+# enp0s8
+#
+# Packet-payload logging is not enabled for the baseline project.
