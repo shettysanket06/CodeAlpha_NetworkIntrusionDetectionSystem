@@ -12,6 +12,8 @@ venv/
 *.log
 suricata/eve.json
 reports/generated/
+reports/*.csv
+reports/*.html
 
 # OS/editor
 .DS_Store
