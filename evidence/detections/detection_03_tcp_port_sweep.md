@@ -6,7 +6,7 @@
 | Field | Value |
 |---|---|
 | Detection name | LOCAL NIDS TCP Port Sweep Correlation |
-| Detection ID | D1 |
+| Detection ID | D3 |
 | Detection mechanism | Python correlation of Suricata TCP flow records |
 | Protocol | TCP |
 | Source | `192.168.56.1` |
