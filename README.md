@@ -440,7 +440,7 @@ The core laboratory implementation has been completed and validated against cont
 
 The project includes network detection, Python-based correlation, SQLite persistence, CLI analysis, HTML/CSV reporting, evidence fixtures and automated tests.
 
-The core implementation is complete. Phase P7 remains open for final local synchronization, a fresh test run, review of the automated GitHub Actions result, and the remaining local-release hygiene checks documented in `docs/phase_plan.md` and `docs/security_review.md`.
+The core implementation is complete. Phase P7 remains open for final local synchronization, a fresh local test run, and the workstation-specific release hygiene checks documented in `docs/phase_plan.md` and `docs/security_review.md`. The latest GitHub Actions run has already passed.
 
 ---
 
