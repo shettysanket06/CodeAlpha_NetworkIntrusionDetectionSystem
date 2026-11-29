@@ -200,7 +200,7 @@ The configured severity value is a laboratory triage priority, not a determinati
 
 Latest recorded result:
 
-**56 automated tests passed.**
+**57 automated tests passed** on the GitHub-hosted Python 3.11 runner; the compile check also succeeded.
 
 The test suite covers ingestion, correlation, validation, persistence, CLI operations and report generation.
 
