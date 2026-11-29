@@ -71,9 +71,9 @@ The scope change is documented separately in `scope_v2.md`.
 
 Implemented and tested:
 
-1. TCP port-sweep correlation using Suricata flow telemetry and Python.
-2. ICMP echo-request burst using a custom Suricata threshold rule.
-3. Suspicious HTTP URI matching using a custom Suricata HTTP rule.
+1. **D1 — ICMP echo-request burst**, using a custom Suricata threshold rule (SID `1000001`).
+2. **D2 — Suspicious HTTP URI**, using a custom Suricata HTTP rule (SID `1000002`).
+3. **D3 — TCP port-sweep correlation**, using Python analysis of Suricata TCP flow telemetry.
 
 Positive and negative controls were recorded for all three scenarios.
 
@@ -142,22 +142,22 @@ Evidence:
 
 **Status: In progress**
 
-Completed documentation work:
+Completed repository work on the review branch:
 
-- Updated `README.md`.
-- Updated `docs/architecture.md`.
-- Updated `docs/environment_baseline.md`.
-- Updated `docs/testing_methodology.md`.
+- Updated the project README, architecture, environment baseline, phase plan, references, security review and testing methodology.
+- Updated Suricata, Python pipeline and traffic-generation documentation.
+- Added the TCP port-sweep evidence record and documented the daily log as a retrospective reconstruction.
+- Standardized the detection identifiers across the README, architecture, local-rule comments and detection evidence.
+- Reviewed the tracked repository tree and confirmed that generated databases, raw Suricata logs and generated HTML/CSV reports are not included as tracked artifacts.
+- Added a GitHub Actions workflow to run the automated test suite on pushes and pull requests.
 
-Remaining work:
+Remaining work before merging:
 
-- Complete the phase-plan and security-review audit.
-- Update technical references.
-- Add a truthful completion note to the daily log.
-- Inspect repository assets and generated reports.
-- Review `.gitignore` and repository contents for accidental sensitive files.
-- Validate README links and reproduction instructions.
-- Commit and push the final documentation changes.
+- Pull the review branch locally and inspect the resulting diff.
+- Run the full test suite, compilation check and `git diff --check` on the synchronized working tree.
+- Review the GitHub Actions run and resolve any failures.
+- Confirm the temporary HTTP test server is stopped and inspect local untracked/generated files before release.
+- Complete a local secrets/sensitive-data scan, because a repository-tree review cannot inspect untracked files on the workstation.
 
 ## 4. Original Effort Estimate
 
@@ -207,4 +207,4 @@ The core implementation is complete when:
 - Actual Suricata telemetry is successfully analyzed.
 - Documentation and evidence accurately describe the implemented system.
 
-The core implementation acceptance criteria have been met. Phase P7 remains open until the final documentation and repository audit is committed and pushed.
+The core implementation acceptance criteria have been met. Phase P7 remains open until the updated branch is synchronized and locally revalidated, the CI result is reviewed, and the remaining workstation-specific release checks are complete.
