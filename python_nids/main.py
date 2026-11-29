@@ -218,6 +218,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
+    # Expand shell-style home-directory paths consistently on Windows and Unix.
+    args.input = args.input.expanduser()
+    if args.database is not None:
+        args.database = args.database.expanduser()
+    if args.export_csv is not None:
+        args.export_csv = args.export_csv.expanduser()
+    if args.export_html is not None:
+        args.export_html = args.export_html.expanduser()
+
     if (args.export_csv or args.export_html) and args.database is None:
         parser.error("--export-csv and --export-html require --database.")
 
