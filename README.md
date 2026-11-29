@@ -322,7 +322,9 @@ The project has been tested using both prepared Suricata EVE fixtures and actual
 
 Latest verified test result:
 
-**56 tests passed.**
+**57 tests passed** in the latest successful GitHub Actions run on Python 3.11. The workflow also completed the byte-compilation check.
+
+The workflow is defined in `.github/workflows/tests.yml` and runs on pushes to `main` and this review branch, pull requests targeting `main`, and manual dispatch.
 
 Coverage includes:
 
