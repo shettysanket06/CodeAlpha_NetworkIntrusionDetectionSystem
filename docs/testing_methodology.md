@@ -114,9 +114,9 @@ The Python application was tested with the following categories:
 | CSV reporting | Incident data, flow identifiers and spreadsheet formula-injection protection |
 | HTML reporting | Incident history, empty history and escaping of untrusted values |
 
-Latest recorded automated test result:
+Latest GitHub Actions automated test result:
 
-**56 tests passed.**
+**57 tests passed** on the GitHub-hosted Python 3.11 runner. The same workflow also compiles the application and tests with `compileall`.
 
 Command:
 
@@ -196,7 +196,7 @@ The same evidence file was replayed through the updated Python application after
 
 The baseline scenarios, actual Suricata flow replay, Python test suite, database operations and report-generation tests have been executed successfully.
 
-The current recorded automated test result is 56 passed.
+The latest GitHub Actions run passed all 57 tests and the compile check. Run the same commands locally after synchronizing the review branch.
 
 Evidence and test fixtures are maintained under:
 
