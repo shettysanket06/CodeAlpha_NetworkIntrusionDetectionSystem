@@ -23,9 +23,9 @@ This project uses the following official documentation and technical references.
    Official documentation matching the installed Suricata version.
 
 4. **Suricata 8.0.8 — Quickstart Guide**
-   https://docs.suricata.io/en/suricata-8.0.8/quickstart.html
+   https://docs.suricata.io/en/suricata-8.0.8/#quickstart-guide
 
-   Reference for installation, basic configuration, signatures, running Suricata and EVE output.
+   The versioned user guide includes the Quickstart section for installation, basic configuration, signatures, running Suricata and EVE output.
 
 5. **Suricata 8.0.8 — EVE JSON Output**
    https://docs.suricata.io/en/suricata-8.0.8/output/eve/index.html
