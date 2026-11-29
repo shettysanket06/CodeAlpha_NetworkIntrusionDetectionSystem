@@ -152,6 +152,6 @@ Flow IDs are included in the incident CSV output for investigation traceability.
 
 The controlled laboratory design has verified network boundaries, passive IDS operation, input validation, persistence and report-output protections.
 
-The latest locally recorded core test run passed 56 automated tests and successfully processed actual Suricata flow telemetry. The review-branch documentation changes still require a fresh local test run after synchronization.
+The latest GitHub Actions run passed all 57 automated tests and the Python compile check. Actual Suricata telemetry replay was previously validated locally; rerun the suite locally after synchronizing this review branch.
 
 The project remains a controlled educational NIDS demonstration. It should not be represented as a production-ready security monitoring platform.
