@@ -11,6 +11,7 @@ from typing import Sequence
 from python_nids.correlator import correlate_port_sweeps
 from python_nids.database import persist_analysis
 from python_nids.eve_reader import read_eve_jsonl
+from python_nids.report_generator import export_csv, export_html
 
 
 def positive_integer(value: str) -> int:
@@ -64,6 +65,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
+        "--export-csv",
+        type=Path,
+        help="Optional path for CSV incident-history export. Requires --database.",
+    )
+
+    parser.add_argument(
+        "--export-html",
+        type=Path,
+        help="Optional path for HTML incident-history export. Requires --database.",
+    )
+
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Print the complete result as JSON.",
@@ -80,6 +93,7 @@ def build_result_payload(
     window_seconds: int,
     persistence=None,
     database_path: Path | None = None,
+    exports: dict | None = None,
 ) -> dict:
     """Build a structured, JSON-serialisable CLI result."""
     persistence_payload = None
@@ -110,6 +124,7 @@ def build_result_payload(
             incident.to_dict() for incident in incidents
         ],
         "persistence": persistence_payload,
+        "exports": exports or None,
         "issues": [
             {
                 "line_number": issue.line_number,
@@ -122,7 +137,7 @@ def build_result_payload(
 
 
 def print_human_result(payload: dict) -> None:
-    """Print ingestion statistics and incidents for an analyst."""
+    """Print ingestion statistics, incidents, and export locations."""
     ingestion = payload["ingestion"]
 
     print("\n========== SURICATA EVE ANALYSIS ==========")
@@ -173,6 +188,17 @@ def print_human_result(payload: dict) -> None:
         print(f"Incidents detected: {persistence['incidents_detected']}")
         print(f"New incidents stored: {persistence['new_incidents']}")
 
+    exports = payload["exports"]
+
+    if exports:
+        print("\n--- Generated Reports ---")
+
+        if exports.get("csv"):
+            print(f"CSV report: {exports['csv']}")
+
+        if exports.get("html"):
+            print(f"HTML report: {exports['html']}")
+
     if payload["issues"]:
         print("\n--- Ingestion Warnings ---")
 
@@ -188,9 +214,12 @@ def print_human_result(payload: dict) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run EVE ingestion, correlation, and optional persistence."""
+    """Run EVE ingestion, correlation, persistence, and optional exports."""
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if (args.export_csv or args.export_html) and args.database is None:
+        parser.error("--export-csv and --export-html require --database.")
 
     try:
         read_result = read_eve_jsonl(args.input)
@@ -202,6 +231,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
 
         persistence = None
+        exports = {}
 
         if args.database is not None:
             persistence = persist_analysis(
@@ -210,6 +240,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                 events=read_result.events,
                 incidents=incidents,
             )
+
+        if args.export_csv is not None:
+            csv_path = export_csv(
+                args.database,
+                args.export_csv,
+            )
+            exports["csv"] = str(csv_path)
+
+        if args.export_html is not None:
+            html_path = export_html(
+                args.database,
+                args.export_html,
+            )
+            exports["html"] = str(html_path)
 
     except (OSError, ValueError, TypeError, sqlite3.Error) as exc:
         parser.exit(2, f"{parser.prog}: error: {exc}\n")
@@ -222,6 +266,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         window_seconds=args.window,
         persistence=persistence,
         database_path=args.database,
+        exports=exports,
     )
 
     if args.json:

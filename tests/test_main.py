@@ -172,3 +172,59 @@ def test_cli_without_database_option_does_not_persist(capsys):
     assert result == 0
     assert output["incident_count"] == 1
     assert output["persistence"] is None
+
+def test_cli_generates_csv_and_html_exports(capsys, tmp_path):
+    source = FIXTURE_DIR / "nids-positive-control.jsonl"
+    database = tmp_path / "nids.db"
+    csv_path = tmp_path / "reports" / "incidents.csv"
+    html_path = tmp_path / "reports" / "incidents.html"
+
+    result = main([
+        "--input", str(source),
+        "--database", str(database),
+        "--export-csv", str(csv_path),
+        "--export-html", str(html_path),
+        "--json",
+    ])
+
+    output = json.loads(capsys.readouterr().out)
+
+    assert result == 0
+    assert csv_path.exists()
+    assert html_path.exists()
+    assert output["exports"]["csv"] == str(csv_path)
+    assert output["exports"]["html"] == str(html_path)
+
+    csv_content = csv_path.read_text(encoding="utf-8-sig")
+    html_content = html_path.read_text(encoding="utf-8")
+
+    assert "192.168.56.1" in csv_content
+    assert "192.168.56.10" in csv_content
+    assert "30014" in csv_content
+    assert "NIDS Incident History" in html_content
+
+
+def test_cli_rejects_csv_export_without_database(capsys, tmp_path):
+    source = FIXTURE_DIR / "nids-positive-control.jsonl"
+
+    with pytest.raises(SystemExit) as exc_info:
+        main([
+            "--input", str(source),
+            "--export-csv", str(tmp_path / "incidents.csv"),
+        ])
+
+    assert exc_info.value.code == 2
+    assert "require --database" in capsys.readouterr().err
+
+
+def test_cli_rejects_html_export_without_database(capsys, tmp_path):
+    source = FIXTURE_DIR / "nids-positive-control.jsonl"
+
+    with pytest.raises(SystemExit) as exc_info:
+        main([
+            "--input", str(source),
+            "--export-html", str(tmp_path / "incidents.html"),
+        ])
+
+    assert exc_info.value.code == 2
+    assert "require --database" in capsys.readouterr().err
