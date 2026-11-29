@@ -1,133 +1,456 @@
-# CodeAlpha — Network Intrusion Detection System (NIDS)
 
-> **Scope:** v2.0 — single-sensor, host-only lab  
-> **Environment:** Windows 11 host + existing Ubuntu 24.04.4 LTS VirtualBox VM  
-> **Status:** Revised design prepared. Only environment inspection and SSH administration have been completed; the host-only lab adapter, Suricata, detections, and Python engine are not yet implemented.
+# Network Intrusion Detection System (NIDS)
 
-## Project summary
+A lab-scale Network Intrusion Detection System built using Suricata, Python and SQLite. The project demonstrates network traffic inspection, rule-based detection, TCP reconnaissance correlation, event persistence and analyst-oriented reporting.
 
-Build a small, reproducible **passive network IDS lab** using the existing Ubuntu VM as both the Suricata sensor and the monitored test endpoint. Use the Windows host to generate controlled traffic over a VirtualBox **Host-only** network. Keep the existing Ubuntu NAT adapter for package downloads and SSH administration.
+**Project:** CodeAlpha Network Intrusion Detection System
+**Environment:** Windows 11 host + Ubuntu 24.04.4 LTS VirtualBox VM
+**Sensor:** Suricata 8.0.8
+**Implementation:** Python 3.11
+**Detection mode:** Passive IDS
+**Project scope:** Single-sensor, host-only laboratory
 
-Suricata inspects traffic arriving on the Host-only interface and writes EVE JSON. A Python pipeline consumes EVE records, identifies a controlled port-scan pattern from flow telemetry, normalises and deduplicates events, stores incidents in SQLite, and generates concise HTML/CSV analyst reports.
+---
 
-This is deliberately a lab-scale NIDS. It is **not** an enterprise network sensor and does not observe unrelated traffic on the Windows host, home LAN, or internet.
+## 1. Project Overview
 
-## Confirmed environment baseline
+This project implements a small network intrusion detection laboratory using an existing Ubuntu VirtualBox virtual machine as both the Suricata sensor and monitored endpoint.
 
-| Component | Confirmed state |
+The Windows host generates controlled network traffic over a VirtualBox Host-only network. Suricata passively inspects traffic arriving at the Ubuntu Host-only interface and writes relevant events to its EVE JSON log.
+
+A Python-based analysis pipeline processes the exported EVE JSONL data, validates records, correlates TCP port-sweep activity, and stores events and incidents in SQLite.
+
+The application provides command-line analysis and generates HTML and CSV incident reports.
+
+The project implements three detection scenarios:
+
+1. **D1 — ICMP echo-request burst:** a custom Suricata threshold signature.
+2. **D2 — Suspicious HTTP URI:** a custom Suricata HTTP signature.
+3. **D3 — TCP port-sweep correlation:** Python analysis of Suricata TCP flow records.
+
+This is an educational, controlled laboratory implementation. It is not an enterprise network sensor, a continuously running SIEM, or an automated incident-response platform.
+
+---
+
+## 2. Laboratory Architecture
+
+### Network topology
+
+```text
+                    WINDOWS 11 HOST
+                 Traffic Generator / Analyst
+                       |
+              Host-only IP: 192.168.56.1
+                       |
+              VirtualBox Host-only Network
+                       |
+                       |
+                 UBUNTU 24.04.4
+                   Ubuntu.20
+                       |
+           +-----------+-----------+
+           |                       |
+       Adapter 1               Adapter 2
+          NAT                   Host-only
+       enp0s3                    enp0s8
+     10.0.2.15               192.168.56.10
+           |                       |
+    SSH / Updates           Suricata Sensor
+                                   |
+                            Passive Inspection
+                                   |
+                              EVE JSON
+                                   |
+                         Python NIDS Pipeline
+                                   |
+                   +---------------+---------------+
+                   |               |               |
+                SQLite          CLI Output       Reports
+                                               HTML / CSV
+```
+
+### Network boundaries
+
+| Component | Interface | IP address | Purpose |
+|---|---|---|---|
+| Windows host | VirtualBox Host-only adapter | 192.168.56.1 | Controlled traffic generation |
+| Ubuntu guest | `enp0s3` | 10.0.2.15 | NAT connectivity and administration |
+| Ubuntu guest | `enp0s8` | 192.168.56.10 | Suricata capture and test traffic |
+
+The existing NAT interface is retained for Ubuntu package downloads and SSH administration.
+
+The Host-only interface is used for controlled laboratory traffic between Windows and Ubuntu.
+
+Ubuntu IP forwarding remains disabled. The VM is not configured as a router.
+
+---
+
+## 3. Technology Stack
+
+| Technology | Purpose |
 |---|---|
-| Host OS | Windows 11 (existing environment) |
-| VirtualBox | 7.2.4r170995 |
-| Existing usable guest | `Ubuntu.20` |
-| Guest OS | Ubuntu 24.04.4 LTS, x86-64 |
-| Guest allocation | 4 GB RAM, 2 vCPU |
-| Existing guest NIC | Adapter 1 NAT; Linux interface currently `enp0s3` |
-| SSH | Working from Windows through host port 2222 to guest TCP/22 |
-| Host free disk | Approximately 148.76 GB at inspection |
-| Extra Kali/Windows guests | Not required for v2.0; old files are left untouched |
+| Ubuntu 24.04.4 LTS | NIDS sensor environment |
+| Suricata 8.0.8 | Passive network traffic inspection |
+| EVE JSON | Structured network event logging |
+| Python 3.11 | Event ingestion and detection correlation |
+| SQLite | Event and incident persistence |
+| HTML | Analyst-readable incident reports |
+| CSV | Structured incident export |
+| pytest | Automated testing |
+| VirtualBox 7.2.4 | Isolated laboratory environment |
+| Git / GitHub | Source control and project documentation |
 
-The design intentionally avoids creating or repairing additional VMs. The Windows host has 16 GB RAM and an AMD Ryzen 5 5600H; using it as the traffic generator avoids reserving more guest memory. Re-check available host resources before any future VM expansion.
+---
 
-## Revised topology
+## 4. Detection Scenarios
+
+### D3 — TCP Port-Sweep Correlation
+
+**Detection method:** Python correlation of Suricata TCP flow records.
+
+The application groups TCP flow records by source IP and destination IP, then counts unique destination ports within a configurable sliding time window.
+
+Default configuration:
+
+- Threshold: 10 unique destination TCP ports.
+- Time window: 30 seconds.
+- Source: Suricata EVE `flow` events.
+- Timestamp: `flow.start`.
+
+Repeated connections to an already observed destination port do not increase the unique-port count.
+
+The detection is a reconnaissance indicator, not proof of malicious intent or system compromise.
+
+### D1 — ICMP Echo-Request Burst
+
+**Detection method:** Custom Suricata signature.
+
+A thresholded ICMP rule identifies a burst of echo requests from a source.
+
+Laboratory configuration:
+
+- Threshold: 5 ICMP echo requests.
+- Time window: 10 seconds.
+- Destination: Ubuntu Host-only IP.
+
+A lower-rate request sequence is used as a negative control.
+
+This indicates ICMP probing activity; it does not establish a denial-of-service attack.
+
+### D2 — Suspicious HTTP URI
+
+**Detection method:** Custom Suricata HTTP application-layer signature.
+
+A temporary Python HTTP server runs on the Ubuntu Host-only address and listens on port 8080.
+
+A harmless test URI is used to validate the custom signature:
+
+`/nids-test-suspicious`
+
+Ordinary HTTP requests are used as negative controls.
+
+This is a controlled signature demonstration, not detection of a real exploit or malware payload.
+
+---
+
+## 5. Python NIDS Processing Pipeline
+
+The Python application provides the following capabilities:
+
+### EVE JSONL ingestion
+
+- Reads Suricata EVE JSON Lines.
+- Handles blank lines and malformed JSON records.
+- Identifies incomplete final records.
+- Supports UTF-8 BOM input.
+- Tracks ingestion statistics.
+
+### Event validation and correlation
+
+- Validates TCP flow fields.
+- Checks source and destination IP addresses.
+- Validates destination TCP ports.
+- Requires timezone-aware `flow.start` timestamps.
+- Deduplicates flow identifiers.
+- Groups flows by source and destination.
+- Counts unique destination ports within a configurable time window.
+
+### SQLite persistence
+
+The database maintains:
+
+- Analysis run history.
+- Stored event records.
+- Correlated incidents.
+- Run-to-event associations.
+- Run-to-incident associations.
+
+Repeated processing of the same data does not duplicate stored events or identical incidents.
+
+### Reporting
+
+The application supports:
+
+- Human-readable CLI output.
+- JSON output.
+- SQLite persistence.
+- CSV incident exports.
+- HTML incident-history reports.
+
+CSV output includes spreadsheet formula-injection protection. HTML output escapes untrusted values.
+
+---
+
+## 6. Repository Structure
 
 ```text
-                         Windows 11 HOST
-                traffic generator + analyst console
-                     Host-only IP (e.g. 192.168.56.1)
-                               |
-                    VirtualBox Host-only network
-                      (no physical LAN/internet)
-                               |
-                   Ubuntu.20 — 24.04.4 LTS
-             Adapter 1: NAT (existing; admin/updates)
-             Adapter 2: Host-only (new; sensor/test traffic)
-                               |
-                Suricata passive capture on Adapter 2
-                 EVE JSON: alert + flow + http + stats
-                               |
-                  Python event processing pipeline
-                     |          |           |
-                   SQLite    CLI alerts   HTML/CSV
+CodeAlpha_NetworkIntrusionDetectionSystem/
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+├── docs/
+│   ├── DAILY_LOG.md
+│   ├── architecture.md
+│   ├── environment_baseline.md
+│   ├── phase_plan.md
+│   ├── references.md
+│   ├── scope_v2.md
+│   ├── security_review.md
+│   └── testing_methodology.md
+├── evidence/
+│   ├── detections/
+│   │   ├── detection_01_icmp_burst.md
+│   │   ├── detection_02_suspicious_http.md
+│   │   └── detection_03_tcp_port_sweep.md
+│   ├── network_topology/
+│   │   └── phase1_network_validation.md
+│   └── test-data/
+│       ├── nids-live-validation.jsonl
+│       ├── nids-negative-control.jsonl
+│       └── nids-positive-control.jsonl
+├── python_nids/
+│   ├── eve_reader.py
+│   ├── correlator.py
+│   ├── database.py
+│   ├── report_generator.py
+│   └── main.py
+├── reports/
+│   ├── csv/
+│   └── html/
+├── suricata/
+│   ├── README.md
+│   ├── eve_config.yaml
+│   └── local.rules
+├── tests/
+│   ├── test_correlator.py
+│   ├── test_database.py
+│   ├── test_eve_reader.py
+│   ├── test_main.py
+│   └── test_report_generator.py
+├── traffic/
+│   ├── README.md
+│   └── test_scenarios.md
+├── .gitignore
+├── requirements.txt
+└── README.md
 ```
 
-The exact Host-only adapter name and IP addresses will be discovered during Phase 1; do not hardcode `enp0s8` or a guessed subnet before inspecting the guest. Keep the existing NAT adapter and its working SSH port-forward rule unchanged. Do not configure bridging, a router, IP forwarding, or another VM.
+The repository contains a reference copy of the two custom Suricata signatures in `suricata/local.rules`. The active sensor configuration and deployed rules remain on the Ubuntu VM at `/etc/suricata/suricata.yaml` and `/etc/suricata/rules/local.rules`. Repository changes do not automatically deploy to the VM. `suricata/eve_config.yaml` is a documentation note, not a complete replacement configuration.
 
-VirtualBox documents Host-only networking as host-to-guest communication on a software network that is not connected to external networks. The guest's separate NAT adapter remains available for management and package installation. Tests must target only the Ubuntu Host-only IP.
+## 7. Running the Python NIDS
 
-## Baseline detections
+### Prerequisites
 
-1. **TCP port-sweep / scan indicator:** the Windows host probes a bounded set of TCP ports on the Ubuntu Host-only IP. Python correlates Suricata `flow` records by source, destination, and time window, counting distinct destination ports. It is a reconnaissance indicator, not proof of malicious intent.
-2. **ICMP echo burst:** a controlled burst of ping requests from Windows to the Ubuntu Host-only IP triggers a thresholded Suricata rule. A low-rate ping is the negative control.
-3. **HTTP test marker:** a temporary Python HTTP server binds only to the Ubuntu Host-only IP. A harmless test URI (for example `/nids-lab-indicator`) triggers a custom Suricata HTTP rule. Ordinary requests are the negative control.
+- Python 3.11 or later.
+- Project dependencies installed.
+- A Suricata EVE JSONL file.
 
-**Optional extension, not a requirement:** a TCP/22 connection-burst indicator. Even when enabled, it means repeated TCP connection attempts only; it does not prove failed SSH logins or brute-force authentication.
+Install dependencies:
 
-## Python pipeline
-
-- Read Suricata EVE JSON Lines robustly, including malformed/partial-line handling.
-- Validate and normalise timestamps, IPs, ports, protocols, event types, and flow identifiers.
-- Deduplicate alert events and correlate unique destination ports per source/target in a configurable window.
-- Assign transparent severity and rationale to the three lab detections.
-- Store raw event references and correlated incidents in SQLite.
-- Provide a simple CLI summary and HTML/CSV incident exports.
-- Escape untrusted values in HTML output. No credentials or raw payload dumping.
-
-## Explicitly removed from v1.0
-
-- Kali Linux attacker VM and Windows target VM.
-- Two Internal Networks, router topology, static routes, and IP forwarding.
-- Multi-interface / multi-subnet routing tests.
-- SSH burst as a mandatory detection.
-- Dry-run firewall blocklists or any automatic response simulation.
-- IPS mode, packet dropping, or firewall modifications.
-- Wazuh, Elastic, Kibana, machine learning, and a web dashboard.
-- Malware, exploit payloads, public IP scans, home-LAN scans, or third-party PCAP dependencies.
-
-## Repository layout
-
-```text
-suricata/       EVE settings, local signatures, sensor notes
-python_nids/    EVE reader, parser, correlator, SQLite, reports
-traffic/        Windows-host test procedures and safe test scripts
- tests/         Unit tests and representative EVE JSON fixtures
-reports/        Generated HTML and CSV reports
- evidence/      Topology, Suricata, detection, and report evidence
-docs/           Environment baseline, architecture, phases, QA, daily log
+```powershell
+python -m pip install -r requirements.txt
 ```
 
-## Revised estimate
+Run the automated tests:
 
-| Phase | Work | Estimate |
-|---|---|---:|
-| P0 | Replace the original overbuilt scope and update repository docs | 1.5 h |
-| P1 | Add one Host-only adapter and validate host-to-Ubuntu connectivity/isolation | 2.5 h |
-| P2 | Install Suricata, select the correct interface, configure EVE JSON | 4 h |
-| P3 | Implement three detection scenarios and controlled traffic procedures | 5 h |
-| P4 | Build Python EVE ingestion, port-scan correlation, deduplication, and SQLite | 8 h |
-| P5 | CLI incident view and HTML/CSV reporting | 4 h |
-| P6 | Positive/negative tests, tuning, false-positive review | 4 h |
-| P7 | Final documentation, evidence, and GitHub cleanup | 3 h |
-|  | **Core estimate** | **32 h** |
-|  | Contingency | **4 h** |
-|  | **Total planning estimate** | **36 h** |
+```powershell
+python -m pytest -v
+```
 
-At five focused hours per day, plan for roughly **7–8 working days**. This is an estimate, not a timesheet. Track actual work only after it is completed.
+Analyze an EVE JSONL file:
 
-## Definition of done
+```powershell
+python -m python_nids.main `
+    --input .\evidence\test-data\nids-positive-control.jsonl
+```
 
-- [ ] Host-only adapter is configured and identified; NAT/SSH administration still works.
-- [ ] Ubuntu Host-only address is reachable from Windows; tests do not use bridged networking or the home LAN.
-- [ ] Ubuntu is not routing Host-only traffic to NAT (`net.ipv4.ip_forward=0`).
-- [ ] Suricata passively monitors only the Host-only interface and writes EVE JSON.
-- [ ] Three baseline detections pass positive and negative tests.
-- [ ] Python correlation identifies a port-sweep from distinct destination ports, not raw event count alone.
-- [ ] SQLite, CLI, HTML, CSV, and automated unit tests work from documented steps.
-- [ ] README, architecture, setup, testing, security review, evidence, and GitHub repo are accurate.
+Analyze and persist results in SQLite:
 
-## Safety boundaries
+```powershell
+python -m python_nids.main `
+    --input .\evidence\test-data\nids-positive-control.jsonl `
+    --database .\reports\nids.db
+```
 
-Only send generated traffic from the Windows host to the Ubuntu Host-only IP. Never scan the NAT-side address, public IPs, the physical LAN, or unrelated devices. Keep the sensor passive. Do not bridge the guest to Wi-Fi/Ethernet. The Host-only segment isolates the test path; the Ubuntu NAT adapter is retained only for guest-initiated updates and SSH administration.
+Generate CSV and HTML reports:
 
-## License
+```powershell
+python -m python_nids.main `
+    --input .\evidence\test-data\nids-positive-control.jsonl `
+    --database .\reports\nids.db `
+    --export-csv .\reports\incidents.csv `
+    --export-html .\reports\incidents.html
+```
 
-Choose a license before public release. Attribute third-party rules, tools, and content. Do not include third-party PCAPs without checking their license and provenance.
+Display JSON output:
+
+```powershell
+python -m python_nids.main `
+    --input .\evidence\test-data\nids-positive-control.jsonl `
+    --json
+```
+
+The application processes the supplied log file. It does not automatically tail EVE logs or provide continuous live monitoring.
+
+---
+
+## 8. Validation and Test Results
+
+The project has been tested using both prepared Suricata EVE fixtures and actual telemetry captured by the laboratory sensor.
+
+### Automated tests
+
+Latest verified test result:
+
+**57 tests passed** in the latest successful GitHub Actions run on Python 3.11. The workflow also completed the byte-compilation check.
+
+The workflow is defined in `.github/workflows/tests.yml` and runs on pushes to `main` and this review branch, pull requests targeting `main`, and manual dispatch.
+
+Coverage includes:
+
+- Positive and negative TCP port-sweep controls.
+- Unique destination-port counting.
+- Duplicate flow-ID handling.
+- Sliding-window boundaries.
+- Separate scan correlation.
+- Source and destination isolation.
+- Timestamp validation.
+- Destination-port validation.
+- Configuration type validation.
+- EVE JSONL ingestion.
+- SQLite persistence and deduplication.
+- CLI execution and export options.
+- CSV formula-injection protection.
+- HTML output escaping.
+
+Run the suite using:
+
+```powershell
+python -m pytest -v
+```
+
+### Actual Suricata telemetry validation
+
+A filtered dataset was extracted from the Ubuntu sensor's actual EVE JSON log.
+
+Recorded results:
+
+| Validation | Result |
+|---|---:|
+| TCP flow records ingested | 28 |
+| Unique flow IDs | 28 |
+| Malformed records | 0 |
+| Unique destination ports across dataset | 21 |
+| Correlated incidents | 1 |
+| Ports in detected incident | 15 |
+| Correlation window | 10.535 seconds |
+
+Detected activity:
+
+| Field | Result |
+|---|---|
+| Source IP | 192.168.56.1 |
+| Destination IP | 192.168.56.10 |
+| Detection | TCP port-sweep correlation |
+| Observed ports | 30000–30014 |
+| Threshold | 10 unique ports |
+| Configured window | 30 seconds |
+
+The dataset also includes earlier five-port negative-control activity. The Python correlation engine correctly identified the 15-port burst as a separate qualifying incident.
+
+Evidence file:
+
+`evidence/test-data/nids-live-validation.jsonl`
+
+The severity label is an application-defined laboratory triage priority, not a verdict that the activity was malicious.
+
+---
+
+## 9. Security and Safety Boundaries
+
+The laboratory uses controlled traffic between the Windows host and the Ubuntu Host-only interface.
+
+The following boundaries apply:
+
+- Generate test traffic only from Windows to Ubuntu Host-only IP `192.168.56.10`.
+- Do not scan the Ubuntu NAT-side address.
+- Do not scan the physical home or office LAN.
+- Do not scan public IP addresses or unrelated systems.
+- Do not use Bridged networking for this laboratory.
+- Keep IP forwarding disabled.
+- Keep Suricata in passive IDS mode.
+- Do not enable IPS mode or automatic packet dropping.
+- Do not modify host or guest firewall rules as part of the baseline project.
+- Do not include credentials, secrets or private traffic captures in public evidence.
+
+The laboratory demonstrates controlled network detection and event analysis. It does not claim production-grade network visibility.
+
+---
+
+## 10. Current Limitations and Future Improvements
+
+The current implementation is intentionally scoped to a small laboratory.
+
+Not included:
+
+- Continuous real-time EVE monitoring.
+- Multi-sensor or distributed correlation.
+- Enterprise SIEM integration.
+- Wazuh, Elastic or Kibana integration.
+- Machine-learning-based anomaly detection.
+- Web dashboard.
+- Automated blocking or incident response.
+- Full network packet payload analysis.
+
+Potential future improvements include:
+
+- Continuous EVE JSON monitoring.
+- Additional protocol-specific detection scenarios.
+- Configurable detection rules.
+- Improved analyst investigation workflows.
+- Integration with an external SIEM platform.
+
+These are future enhancements, not currently implemented capabilities.
+
+---
+
+## 11. Project Status
+
+The core laboratory implementation has been completed and validated against controlled traffic and actual Suricata flow telemetry.
+
+The project includes network detection, Python-based correlation, SQLite persistence, CLI analysis, HTML/CSV reporting, evidence fixtures and automated tests.
+
+The core implementation is complete. Phase P7 remains open for final local synchronization, a fresh local test run, and the workstation-specific release hygiene checks documented in `docs/phase_plan.md` and `docs/security_review.md`. The latest GitHub Actions run has already passed.
+
+---
+
+## 12. Author
+
+**Sanket Shetty**
+
+BSc Information Technology
+Cybersecurity | SOC Analysis | Network Security
+
+GitHub:
+
+https://github.com/shettysanket06/CodeAlpha_NetworkIntrusionDetectionSystem

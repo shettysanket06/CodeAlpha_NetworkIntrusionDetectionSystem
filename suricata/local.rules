@@ -1,3 +1,12 @@
-# v2.0 local rule placeholders.
-# Add and validate alert-only ICMP threshold and HTTP test-marker rules in P3.
-# TCP port-sweep incidents are correlated from EVE flow events by Python.
+# CodeAlpha NIDS v2.0 — Local Suricata Signatures
+# Target: Ubuntu Host-only interface (192.168.56.10)
+# Mode: Passive IDS; alert-only signatures.
+
+# D1 — ICMP Echo Request Burst
+alert icmp any any -> 192.168.56.10 any (msg:"LOCAL NIDS ICMP Echo Request Burst"; itype:8; threshold: type threshold, track by_src, count 5, seconds 10; classtype:attempted-recon; sid:1000001; rev:1;)
+
+# D2 — Suspicious HTTP URI
+alert http any any -> 192.168.56.10 8080 (msg:"LOCAL NIDS Suspicious HTTP URI Detected"; flow:established,to_server; http.uri; content:"/nids-test-suspicious"; nocase; classtype:web-application-attack; sid:1000002; rev:1;)
+
+# D3 — TCP port-sweep detection is implemented in Python.
+# It correlates Suricata TCP flow records using unique destination ports.

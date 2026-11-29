@@ -192,10 +192,9 @@ def persist_analysis(
     database_name = str(database_path)
 
     if database_name != ":memory:":
-        Path(database_name).expanduser().parent.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
+        expanded_path = Path(database_name).expanduser()
+        expanded_path.parent.mkdir(parents=True, exist_ok=True)
+        database_name = str(expanded_path)
 
     connection = sqlite3.connect(database_name)
     connection.execute("PRAGMA foreign_keys = ON")

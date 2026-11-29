@@ -1,6 +1,7 @@
 ﻿"""Tests for the NIDS command-line interface."""
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -228,3 +229,32 @@ def test_cli_rejects_html_export_without_database(capsys, tmp_path):
 
     assert exc_info.value.code == 2
     assert "require --database" in capsys.readouterr().err
+
+
+
+def test_cli_expands_home_directory_paths(capsys, tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+
+    # pathlib.expanduser uses HOME on Unix and USERPROFILE on Windows.
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+
+    source = home / "sample.jsonl"
+    shutil.copyfile(FIXTURE_DIR / "nids-positive-control.jsonl", source)
+
+    result = main([
+        "--input", "~/sample.jsonl",
+        "--database", "~/nids.db",
+        "--export-csv", "~/reports/incidents.csv",
+        "--export-html", "~/reports/incidents.html",
+        "--json",
+    ])
+
+    output = json.loads(capsys.readouterr().out)
+
+    assert result == 0
+    assert output["input_file"] == str(source)
+    assert (home / "nids.db").exists()
+    assert (home / "reports" / "incidents.csv").exists()
+    assert (home / "reports" / "incidents.html").exists()
