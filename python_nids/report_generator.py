@@ -44,7 +44,7 @@ def _safe_csv_cell(value: Any) -> Any:
 
 def load_report_data(database_path: str | Path) -> dict[str, Any]:
     """Read analysis history and incidents from an existing SQLite database."""
-    path = Path(database_path)
+    path = Path(database_path).expanduser()
 
     if not path.is_file():
         raise FileNotFoundError(f"Database does not exist: {path}")
@@ -137,7 +137,7 @@ def export_csv(
 ) -> Path:
     """Export the stored incident history to CSV."""
     data = load_report_data(database_path)
-    destination = Path(output_path)
+    destination = Path(output_path).expanduser()
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     with destination.open(
