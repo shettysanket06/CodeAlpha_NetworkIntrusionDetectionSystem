@@ -136,7 +136,7 @@ Flow IDs are included in the incident CSV output for investigation traceability.
 - [ ] Perform a final repository-wide secrets and sensitive-data review.
 - [ ] Inspect generated reports and evidence before public release.
 - [ ] Confirm no local SQLite databases, raw Suricata logs or temporary files are accidentally tracked.
-- [ ] Recheck the final GitHub repository after the documentation commit.
+- [ ] Recheck the final GitHub repository after the review-branch changes are synchronized locally.
 
 ## 8. Residual Risks and Limitations
 
@@ -152,6 +152,6 @@ Flow IDs are included in the incident CSV output for investigation traceability.
 
 The controlled laboratory design has verified network boundaries, passive IDS operation, input validation, persistence and report-output protections.
 
-The core implementation has passed 56 automated tests and successfully processed actual Suricata flow telemetry.
+The latest locally recorded core test run passed 56 automated tests and successfully processed actual Suricata flow telemetry. The review-branch documentation changes still require a fresh local test run after synchronization.
 
 The project remains a controlled educational NIDS demonstration. It should not be represented as a production-ready security monitoring platform.
