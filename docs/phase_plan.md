@@ -27,7 +27,7 @@ The scope change is documented separately in `scope_v2.md`.
 | P3 | Detection scenarios | Complete | TCP port-sweep, ICMP burst and suspicious HTTP URI controls tested |
 | P4 | Python event engine | Complete | EVE reader, validation, correlation, deduplication and SQLite persistence implemented |
 | P5 | CLI and reports | Complete | Human-readable/JSON CLI, HTML and CSV exports implemented |
-| P6 | QA and validation | Complete | Positive/negative controls, actual Suricata telemetry replay and 56 automated tests |
+| P6 | QA and validation | Complete | Positive/negative controls, actual Suricata telemetry replay and 57 automated tests |
 | P7 | Documentation and publication | In progress | Core documentation updated; final repository audit and documentation publication remain |
 
 ## 3. Phase Completion Details
@@ -108,9 +108,9 @@ Implemented:
 
 **Status: Complete**
 
-Latest recorded automated test result:
+Latest GitHub Actions automated test result:
 
-**56 tests passed.**
+**57 tests passed**; the Python compile step also succeeded in the successful workflow run.
 
 Additional validation:
 
