@@ -351,7 +351,7 @@ The project has been validated using automated tests, controlled positive/negati
 
 Latest verified result:
 
-**56 tests passed.**
+**57 tests passed** in the latest successful GitHub Actions run on Python 3.11. The workflow also completed the byte-compilation check.
 
 The test suite covers:
 
