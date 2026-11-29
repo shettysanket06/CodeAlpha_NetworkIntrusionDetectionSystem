@@ -171,11 +171,11 @@ The system contains three baseline detection scenarios. They use two different d
 
 | ID | Detection | Implementation | Evidence |
 |---|---|---|---|
-| D1 | TCP port-sweep correlation | Python analysis of Suricata TCP flow events | `flow` records and unique destination ports |
-| D2 | ICMP echo-request burst | Custom Suricata threshold signature | Suricata alert event |
-| D3 | Suspicious HTTP URI | Custom Suricata HTTP signature | Suricata alert and HTTP event |
+| D1 | ICMP echo-request burst | Custom Suricata threshold signature | Suricata alert event |
+| D2 | Suspicious HTTP URI | Custom Suricata HTTP signature | Suricata alert and HTTP event |
+| D3 | TCP port-sweep correlation | Python analysis of Suricata TCP flow events | `flow` records and unique destination ports |
 
-### D1 — TCP Port-Sweep Correlation
+### D3 — TCP Port-Sweep Correlation
 
 The Python correlator groups TCP flow records by:
 
@@ -207,7 +207,7 @@ A qualifying incident contains:
 
 The application labels this detection `high` for laboratory triage. This is not proof of malicious intent or compromise.
 
-### D2 — ICMP Echo-Request Burst
+### D1 — ICMP Echo-Request Burst
 
 A custom Suricata signature detects a thresholded sequence of ICMP echo requests.
 
@@ -221,7 +221,7 @@ A lower-rate request sequence is used as a negative control.
 
 The signature indicates an ICMP burst, not a confirmed denial-of-service attack.
 
-### D3 — Suspicious HTTP URI
+### D2 — Suspicious HTTP URI
 
 A custom Suricata HTTP signature matches a harmless test URI sent to the temporary HTTP server on port 8080.
 
