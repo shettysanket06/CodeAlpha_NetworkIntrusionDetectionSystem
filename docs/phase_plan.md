@@ -155,7 +155,7 @@ Remaining work before merging:
 
 - Pull the review branch locally and inspect the resulting diff.
 - Run the full test suite, compilation check and `git diff --check` on the synchronized working tree.
-- Review the GitHub Actions run and resolve any failures.
+- Recheck GitHub Actions after any subsequent workflow or source changes; the latest review-branch run passed.
 - Confirm the temporary HTTP test server is stopped and inspect local untracked/generated files before release.
 - Complete a local secrets/sensitive-data scan, because a repository-tree review cannot inspect untracked files on the workstation.
 
