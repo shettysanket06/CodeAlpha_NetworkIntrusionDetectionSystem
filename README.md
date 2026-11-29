@@ -24,9 +24,9 @@ The application provides command-line analysis and generates HTML and CSV incide
 
 The project implements three detection scenarios:
 
-1. TCP port-sweep correlation.
-2. ICMP echo-request burst detection.
-3. Suspicious HTTP URI detection.
+1. **D1 — ICMP echo-request burst:** a custom Suricata threshold signature.
+2. **D2 — Suspicious HTTP URI:** a custom Suricata HTTP signature.
+3. **D3 — TCP port-sweep correlation:** Python analysis of Suricata TCP flow records.
 
 This is an educational, controlled laboratory implementation. It is not an enterprise network sensor, a continuously running SIEM, or an automated incident-response platform.
 
@@ -104,7 +104,7 @@ Ubuntu IP forwarding remains disabled. The VM is not configured as a router.
 
 ## 4. Detection Scenarios
 
-### D1 — TCP Port-Sweep Correlation
+### D3 — TCP Port-Sweep Correlation
 
 **Detection method:** Python correlation of Suricata TCP flow records.
 
@@ -121,7 +121,7 @@ Repeated connections to an already observed destination port do not increase the
 
 The detection is a reconnaissance indicator, not proof of malicious intent or system compromise.
 
-### D2 — ICMP Echo-Request Burst
+### D1 — ICMP Echo-Request Burst
 
 **Detection method:** Custom Suricata signature.
 
@@ -137,7 +137,7 @@ A lower-rate request sequence is used as a negative control.
 
 This indicates ICMP probing activity; it does not establish a denial-of-service attack.
 
-### D3 — Suspicious HTTP URI
+### D2 — Suspicious HTTP URI
 
 **Detection method:** Custom Suricata HTTP application-layer signature.
 
@@ -205,42 +205,57 @@ CSV output includes spreadsheet formula-injection protection. HTML output escape
 
 ```text
 CodeAlpha_NetworkIntrusionDetectionSystem/
-|
-|-- python_nids/
-|   |-- __init__.py
-|   |-- eve_reader.py
-|   |-- correlator.py
-|   |-- database.py
-|   |-- report_generator.py
-|   |-- main.py
-|
-|-- tests/
-|   |-- test_correlator.py
-|   |-- test_database.py
-|   |-- test_eve_reader.py
-|   |-- test_main.py
-|   |-- test_report_generator.py
-|
-|-- evidence/
-|   |-- test-data/
-|       |-- nids-negative-control.jsonl
-|       |-- nids-positive-control.jsonl
-|       |-- nids-live-validation.jsonl
-|
-|-- suricata/
-|-- traffic/
-|-- reports/
-|-- docs/
-|
-|-- requirements.txt
-|-- README.md
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+├── docs/
+│   ├── DAILY_LOG.md
+│   ├── architecture.md
+│   ├── environment_baseline.md
+│   ├── phase_plan.md
+│   ├── references.md
+│   ├── scope_v2.md
+│   ├── security_review.md
+│   └── testing_methodology.md
+├── evidence/
+│   ├── detections/
+│   │   ├── detection_01_icmp_burst.md
+│   │   ├── detection_02_suspicious_http.md
+│   │   └── detection_03_tcp_port_sweep.md
+│   ├── network_topology/
+│   │   └── phase1_network_validation.md
+│   └── test-data/
+│       ├── nids-live-validation.jsonl
+│       ├── nids-negative-control.jsonl
+│       └── nids-positive-control.jsonl
+├── python_nids/
+│   ├── eve_reader.py
+│   ├── correlator.py
+│   ├── database.py
+│   ├── report_generator.py
+│   └── main.py
+├── reports/
+│   ├── csv/
+│   └── html/
+├── suricata/
+│   ├── README.md
+│   ├── eve_config.yaml
+│   └── local.rules
+├── tests/
+│   ├── test_correlator.py
+│   ├── test_database.py
+│   ├── test_eve_reader.py
+│   ├── test_main.py
+│   └── test_report_generator.py
+├── traffic/
+│   ├── README.md
+│   └── test_scenarios.md
+├── .gitignore
+├── requirements.txt
+└── README.md
 ```
 
-The Suricata sensor configuration and deployed local signatures are maintained on the Ubuntu VM. The sensor's local rule file is:
-
-`/etc/suricata/rules/local.rules`
-
----
+The repository contains a reference copy of the two custom Suricata signatures in `suricata/local.rules`. The active sensor configuration and deployed rules remain on the Ubuntu VM at `/etc/suricata/suricata.yaml` and `/etc/suricata/rules/local.rules`. Repository changes do not automatically deploy to the VM. `suricata/eve_config.yaml` is a documentation note, not a complete replacement configuration.
 
 ## 7. Running the Python NIDS
 
@@ -423,7 +438,7 @@ The core laboratory implementation has been completed and validated against cont
 
 The project includes network detection, Python-based correlation, SQLite persistence, CLI analysis, HTML/CSV reporting, evidence fixtures and automated tests.
 
-Further work should focus on documentation completeness, reproducibility and presentation of the investigation evidence.
+The core implementation is complete. Phase P7 remains open for final local synchronization, a fresh test run, review of the automated GitHub Actions result, and the remaining local-release hygiene checks documented in `docs/phase_plan.md` and `docs/security_review.md`.
 
 ---
 
