@@ -1,3 +1,4 @@
-# Python dependencies will be pinned after Phase 5 implementation begins.
-# Suricata is installed separately as an Ubuntu system package.
+# Python dependencies for the NIDS analysis application and test suite.
+# The application uses the Python standard library; pytest runs the tests.
+# Suricata is installed separately on the Ubuntu sensor, not through pip.
 pytest>=8.0,<10.0
